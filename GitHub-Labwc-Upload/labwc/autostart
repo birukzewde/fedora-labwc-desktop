@@ -1,0 +1,56 @@
+# Kill old processes to start clean
+
+# Desktop Login sound
+aplay -q ~/.config/labwc/sound/desktop-login.wav >/dev/null 2>&1 &
+
+# Start ONLY pipewire and pipewire-pulse (let wireplumber auto-start)
+
+# Device plugged audio
+bash ~/.config/labwc/device-monitor.sh >/dev/null 2>&1 &
+
+# Wallpaper
+
+# Alarm Daemon
+~/.config/waybar/scripts/clock_calendar/alarm/alarm.sh start-daemon &
+
+# Keyring
+/usr/bin/gnome-keyring-daemon --start --components=pkcs11,secrets,ssh >/dev/null 2>&1 &
+
+# Polkit 
+
+# Gtk Theme Refresh
+bash ~/.config/labwc/gtk.sh >/dev/null 2>&1 &
+
+# Waybar
+(sleep 0.5; waybar --log-level off >/dev/null 2>&1 &)
+
+# Notification 
+dunst >/dev/null 2>&1 &
+
+# Idle device manager
+swayidle -w \
+    timeout 120 "~/.config/labwc/idle/brightness_ctrl.sh --fade-out" \
+    resume "~/.config/labwc/idle/brightness_ctrl.sh --fade-in" \
+    timeout 300 "loginctl lock-session" \
+    timeout 1800 "systemctl suspend" \
+    lock "~/.config/labwc/idle/lock_ctrl.sh" \
+    before-sleep "~/.config/labwc/idle/sleep_ctrl.sh" \
+    after-resume "~/.config/labwc/idle/brightness_ctrl.sh --fade-in" \
+    >/dev/null 2>&1 &
+
+~/.config/labwc/fix-portal.sh &
+
+# Load last selected wallpaper
+if [ -d "$HOME/.config/labwc/wallpaper" ]; then
+    WALLPAPER=$(find "$HOME/.config/labwc/wallpaper" -type f -name "wallpaper.*" | head -1)
+    if [ -n "$WALLPAPER" ]; then
+        swaybg -i "$WALLPAPER" -m fill &
+    else
+        WALLPAPER=$(find "$HOME/Pictures/Wallpapers" -type f \( -iname "*.jpg" -o -iname "*.png" -o -iname "*.jpeg" \) | head -1)
+        [ -n "$WALLPAPER" ] && swaybg -i "$WALLPAPER" -m fill &
+    fi
+fi
+/usr/libexec/lxqt-policykit-agent >/dev/null 2>&1 &
+
+wl-clip-persist --clipboard regular --selection-size-limit 52428800 &
+wayplank >/dev/null 2>&1 &
